@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -136,8 +137,14 @@ fun Dashboard(state: DaylaState, onSettings: () -> Unit) {
                     }
                 }
             }
-            Spacer(Modifier.height(30.dp))
-            WasteBanner(state, today, Modifier.fillMaxWidth().height(212.dp))
+            // Müllabfuhr nur am Abholtag einblenden
+            val todayWaste = remember(state.events, today) {
+                state.events.filter { it.waste && it.occursOn(today) }.distinctBy { it.title }
+            }
+            if (todayWaste.isNotEmpty()) {
+                Spacer(Modifier.height(24.dp))
+                WasteBanner(todayWaste, Modifier.fillMaxWidth().height(116.dp))
+            }
         }
     }
 }
@@ -210,14 +217,15 @@ private fun CalendarCard(
             Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.CalendarMonth, null, tint = C.Text, modifier = Modifier.size(46.dp))
                 Spacer(Modifier.width(26.dp))
-                Text("Kalender", color = C.Text, fontSize = 38.sp, fontWeight = FontWeight.Medium)
+                Text("Kalender", color = C.Text, fontSize = 34.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                 Spacer(Modifier.weight(1f))
                 Box(Modifier.size(52.dp).clip(CircleShape).clickable { onMonth(-1) }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.ChevronLeft, "Vormonat", tint = C.Text, modifier = Modifier.size(44.dp))
                 }
                 Text(
-                    month.format(fmtMonth), color = C.Text, fontSize = 29.sp,
-                    modifier = Modifier.width(200.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
+                    month.format(fmtMonth), color = C.Text, fontSize = 27.sp,
+                    modifier = Modifier.widthIn(min = 190.dp).padding(horizontal = 6.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false,
                 )
                 Box(Modifier.size(52.dp).clip(CircleShape).clickable { onMonth(1) }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.ChevronRight, "Nächster Monat", tint = C.Text, modifier = Modifier.size(44.dp))
@@ -502,64 +510,30 @@ private fun relDay(d: LocalDate, today: LocalDate): String = when (ChronoUnit.DA
 }
 
 @Composable
-private fun WasteBanner(state: DaylaState, today: LocalDate, modifier: Modifier) {
-    val hasWasteCalendar = state.settings.sources.any { s -> s.enabled && (s.waste || s.calendars.any { it.enabled && it.waste }) }
-    val upcoming: List<Pair<LocalDate, List<Event>>> = remember(state.events, today) {
-        state.events.filter { it.waste && !it.start.toLocalDate().isBefore(today) }
-            .groupBy { it.start.toLocalDate() }
-            .toSortedMap().entries.take(2).map { it.key to it.value.distinctBy { e -> e.title } }
-    }
-    val first = upcoming.firstOrNull()
-    val soon = first != null && ChronoUnit.DAYS.between(today, first.first) <= 1
-    val color = first?.second?.firstOrNull()?.let { wasteColor(it.title, Color(it.color)) } ?: C.TextSoft
-    val shape = cardShape
-
+private fun WasteBanner(bins: List<Event>, modifier: Modifier) {
+    val color = wasteColor(bins.first().title, Color(bins.first().color))
     Box(
-        modifier.clip(shape).background(Color(0xFF111B31))
-            .border(if (soon) 3.dp else 1.dp, if (soon) color.copy(alpha = 0.9f) else C.CardBorder, shape)
+        modifier.clip(cardShape).background(Color(0xFF111B31))
+            .border(3.dp, color.copy(alpha = 0.9f), cardShape)
     ) {
         SunsetLake(Modifier.fillMaxSize())
-        Row(Modifier.fillMaxSize().padding(horizontal = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Tonnen der nächsten Abholung als farbige Kreise
-            val bins = first?.second.orEmpty().take(3)
-            Box(Modifier.width((72 + 30 * (maxOf(bins.size, 1) - 1)).dp).height(84.dp), contentAlignment = Alignment.CenterStart) {
-                if (bins.isEmpty()) {
-                    BinBadge(C.TextSoft, filled = false, size = 72.dp)
-                } else {
-                    bins.forEachIndexed { i, e ->
-                        Box(Modifier.offset(x = (i * 30).dp)) {
-                            BinBadge(wasteColor(e.title, Color(e.color)), filled = soon, size = 72.dp)
-                        }
+        Row(Modifier.fillMaxSize().padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+            val shown = bins.take(3)
+            Box(Modifier.width((60 + 26 * (shown.size - 1)).dp).height(64.dp), contentAlignment = Alignment.CenterStart) {
+                shown.forEachIndexed { i, e ->
+                    Box(Modifier.offset(x = (i * 26).dp)) {
+                        BinBadge(wasteColor(e.title, Color(e.color)), filled = true, size = 60.dp)
                     }
                 }
             }
-            Spacer(Modifier.width(30.dp))
+            Spacer(Modifier.width(24.dp))
             Column(Modifier.weight(1f)) {
-                Text("Müllabfuhr", color = C.TextSoft, fontSize = 25.sp)
-                Spacer(Modifier.height(4.dp))
-                when {
-                    !hasWasteCalendar -> {
-                        Text("Kein Müllkalender eingerichtet", color = C.Text, fontSize = 36.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                        Text("In den Einstellungen einen Kalender als Müllkalender markieren.", color = C.TextSoft, fontSize = 24.sp, maxLines = 1)
-                    }
-                    first == null -> {
-                        Text("Keine Abholung geplant", color = C.Text, fontSize = 36.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                    }
-                    else -> {
-                        Text(
-                            "${relDay(first.first, today)}: ${first.second.joinToString(" · ") { it.title }}",
-                            color = C.Text, fontSize = 40.sp, fontWeight = FontWeight.Medium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                        upcoming.getOrNull(1)?.let { (d, list) ->
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "Danach: ${relDay(d, today)} – ${list.joinToString(" · ") { it.title }}",
-                                color = C.TextSoft, fontSize = 25.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
+                Text("Müllabfuhr heute", color = C.TextSoft, fontSize = 20.sp)
+                Text(
+                    bins.joinToString(" · ") { it.title },
+                    color = C.Text, fontSize = 34.sp, fontWeight = FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
             Spacer(Modifier.width(380.dp)) // Landschaft rechts frei lassen
         }
