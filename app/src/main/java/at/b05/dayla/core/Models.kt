@@ -41,6 +41,8 @@ data class WeatherPlace(val name: String, val lat: Double, val lon: Double)
 data class Settings(
     val sources: List<CalendarSource> = emptyList(),
     val place: WeatherPlace = WeatherPlace("Wien", 48.2085, 16.3721),
+    /** Zusätzliche Liste „Als Nächstes“ rechts unter dem (dann kompakten) Wetter. */
+    val upNext: Boolean = false,
 )
 
 /** Ein (bereits aufgelöster) Termin – Wiederholungen sind schon einzelne Einträge. */

@@ -218,6 +218,20 @@ private fun MainSettings(
             }
         }
 
+        Section("Anzeige")
+        Box2 {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("„Als Nächstes“-Liste", fontSize = 16.sp)
+                    Text(
+                        "Zeigt rechts unter dem Wetter die nächsten Termine. Der Kalender bleibt unverändert.",
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = s.upNext, onCheckedChange = { state.update(s.copy(upNext = it)) })
+            }
+        }
+
         Section("Wetter")
         WeatherPlaceEditor(state)
 

@@ -127,7 +127,13 @@ fun Dashboard(state: DaylaState, onSettings: () -> Unit) {
                 )
                 Spacer(Modifier.width(24.dp))
                 Column(Modifier.width(336.dp).fillMaxHeight()) {
-                    WeatherCard(state, today)
+                    if (state.settings.upNext) {
+                        WeatherCard(state, today, compact = true)
+                        Spacer(Modifier.height(20.dp))
+                        UpNextCard(state.events, now, Modifier.fillMaxWidth().weight(1f))
+                    } else {
+                        WeatherCard(state, today)
+                    }
                 }
             }
             Spacer(Modifier.height(30.dp))
@@ -352,13 +358,15 @@ private fun AgendaItem(e: Event, day: LocalDate) {
 // ---------------------------------------------------------------- Wetter
 
 @Composable
-private fun WeatherCard(state: DaylaState, today: LocalDate) {
+private fun WeatherCard(state: DaylaState, today: LocalDate, compact: Boolean = false) {
     val w = state.weather
-    Column(Modifier.fillMaxWidth().card().padding(horizontal = 26.dp, vertical = 24.dp)) {
+    Column(Modifier.fillMaxWidth().card().padding(horizontal = if (compact) 22.dp else 26.dp, vertical = if (compact) 18.dp else 24.dp)) {
         if (w == null) {
-            Box(Modifier.fillMaxWidth().height(380.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(if (compact) 200.dp else 380.dp), contentAlignment = Alignment.Center) {
                 Text(if (state.weatherError != null) "Wetter nicht verfügbar" else "Wetter wird geladen …", color = C.TextDim, fontSize = 24.sp)
             }
+        } else if (compact) {
+            WeatherCompact(state, w, today)
         } else {
             WeatherContent(state, w, today)
         }
@@ -397,6 +405,87 @@ private fun WeatherContent(state: DaylaState, w: Weather.Now, today: LocalDate) 
                     Spacer(Modifier.height(6.dp))
                     Text("${Math.round(d.max)}°", color = C.Text, fontSize = 27.sp)
                     Text("${Math.round(d.min)}°", color = C.TextSoft, fontSize = 25.sp)
+                }
+            }
+        }
+    }
+}
+
+/** Kompaktes Wetter, wenn darunter „Als Nächstes“ angezeigt wird. */
+@Composable
+private fun WeatherCompact(state: DaylaState, w: Weather.Now, today: LocalDate) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            WeatherGlyph(w.code, w.isDay, Modifier.size(80.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("${Math.round(w.temp)}°", color = C.Text, fontSize = 58.sp, maxLines = 1)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(Weather.describe(w.code), color = C.Text, fontSize = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 23.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.LocationOn, null, tint = C.TextSoft, modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text(Weather.shortName(state.settings.place), color = C.TextSoft, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(C.Divider))
+        Spacer(Modifier.height(10.dp))
+        val next = w.days.filter { it.date.isAfter(today) }.take(3)
+        Row(Modifier.fillMaxWidth().height(100.dp)) {
+            next.forEachIndexed { i, d ->
+                if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(C.Divider))
+                Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, DE).take(2), color = C.Text, fontSize = 20.sp)
+                    WeatherGlyph(d.code, true, Modifier.size(42.dp))
+                    Text("${Math.round(d.max)}° / ${Math.round(d.min)}°", color = C.TextSoft, fontSize = 19.sp, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Als Nächstes
+
+private fun upNextLabel(e: Event, now: LocalDateTime): String {
+    val today = now.toLocalDate()
+    if (e.allDay) {
+        val d = if (e.start.toLocalDate().isBefore(today)) today else e.start.toLocalDate()
+        return "${relDay(d, today)} · ganztägig"
+    }
+    if (e.start <= now && e.end > now) return "Jetzt · bis ${e.end.format(fmtTime)}"
+    return "${relDay(e.start.toLocalDate(), today)} · ${e.start.format(fmtTime)}"
+}
+
+/** Die nächsten Termine über alle Tage (ohne Müll – der steht unten im Band). */
+@Composable
+private fun UpNextCard(events: List<Event>, now: LocalDateTime, modifier: Modifier) {
+    val list = remember(events, now) {
+        events.filter { !it.waste && (if (it.end > it.start) it.end > now else it.start >= now) }
+            .sortedWith(compareBy<Event>({ it.start }, { !it.allDay }, { it.title }))
+            .take(8)
+    }
+    Column(modifier.card().padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 8.dp)) {
+        Text("Als Nächstes", color = C.Text, fontSize = 26.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(C.Divider))
+        if (list.isEmpty()) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                Text("Keine anstehenden Termine", color = C.TextDim, fontSize = 21.sp)
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                items(list) { e ->
+                    Row(Modifier.fillMaxWidth().height(72.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(7.dp).height(48.dp).clip(RoundedCornerShape(4.dp)).background(Color(e.color)))
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(upNextLabel(e, now), color = C.TextSoft, fontSize = 18.sp, maxLines = 1)
+                            Text(e.title, color = C.Text, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(C.Divider))
                 }
             }
         }

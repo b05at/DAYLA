@@ -79,6 +79,7 @@ class Store(private val dir: File, private val cacheDir: File) {
                 put("lat", s.place.lat)
                 put("lon", s.place.lon)
             })
+            put("upNext", s.upNext)
         }
 
         fun fromJson(o: JSONObject): Settings {
@@ -114,7 +115,7 @@ class Store(private val dir: File, private val cacheDir: File) {
             val p = o.optJSONObject("place")
             val place = if (p != null) WeatherPlace(p.optString("name", "Wien"), p.optDouble("lat", 48.2085), p.optDouble("lon", 16.3721))
             else Settings().place
-            return Settings(sources, place)
+            return Settings(sources, place, upNext = o.optBoolean("upNext", false))
         }
     }
 }
