@@ -60,7 +60,10 @@ class DaylaState(private val store: Store, private val scope: CoroutineScope) {
         settings = s
         store.save(s)
         scope.launch { refreshCalendars() }
-        if (placeChanged) scope.launch { refreshWeather() }
+        if (placeChanged) {
+            weather = null // keine Werte des alten Orts anzeigen
+            scope.launch { refreshWeather() }
+        }
     }
 
     fun refreshNow() {

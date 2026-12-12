@@ -68,6 +68,11 @@ import at.b05.dayla.core.SourceType
 import at.b05.dayla.core.Weather
 import at.b05.dayla.core.WeatherPlace
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -266,33 +271,66 @@ private fun WeatherPlaceEditor(state: DaylaState) {
     var results by remember { mutableStateOf<List<WeatherPlace>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
+    var job by remember { mutableStateOf<Job?>(null) }
+
+    fun choose(p: WeatherPlace) {
+        state.update(state.settings.copy(place = p))
+        msg = null
+    }
+
+    /** Suchen; bei [apply] wird der beste Treffer sofort übernommen (Alternativen bleiben wählbar). */
+    fun runSearch(apply: Boolean, debounce: Boolean) {
+        val q = query.trim()
+        job?.cancel()
+        if (q.length < 2) { results = emptyList(); return }
+        job = scope.launch {
+            if (debounce) delay(600)
+            busy = true
+            try {
+                val r = Weather.search(q)
+                results = r
+                msg = if (r.isEmpty()) "Kein Ort gefunden – nur den Ortsnamen eingeben, z. B. „Oberpullendorf“" else null
+                if (apply && r.isNotEmpty()) choose(r.first())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                msg = "Suche fehlgeschlagen: ${e.message}"
+            } finally {
+                busy = false
+            }
+        }
+    }
 
     Box2 {
-        Text("Ort: ${state.settings.place.name}", fontSize = 16.sp)
+        Text("Aktueller Ort: ${state.settings.place.name}", fontSize = 16.sp, fontWeight = FontWeight.Medium)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(query, { query = it }, label = { Text("Ort suchen") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(
+                query,
+                { query = it; runSearch(apply = false, debounce = true) },
+                label = { Text("Ort suchen") }, singleLine = true, modifier = Modifier.weight(1f),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { runSearch(apply = true, debounce = false) }),
+            )
             Spacer(Modifier.width(10.dp))
-            Button(enabled = query.isNotBlank() && !busy, onClick = {
-                busy = true; msg = null
-                scope.launch {
-                    try {
-                        results = Weather.search(query.trim())
-                        if (results.isEmpty()) msg = "Kein Ort gefunden"
-                    } catch (e: Exception) {
-                        msg = "Suche fehlgeschlagen: ${e.message}"
-                    }
-                    busy = false
-                }
-            }) { Text("Suchen") }
+            Button(enabled = query.isNotBlank(), onClick = { runSearch(apply = true, debounce = false) }) { Text("Übernehmen") }
+            if (busy) {
+                Spacer(Modifier.width(10.dp))
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            }
         }
         msg?.let { ErrorText(it) }
         for (p in results) {
-            Text(
-                p.name,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                    .clickable { state.update(state.settings.copy(place = p)); results = emptyList(); query = "" }
+            val current = p == state.settings.place
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                    .background(if (current) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                    .clickable { choose(p) }
                     .padding(vertical = 10.dp, horizontal = 8.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(p.name, modifier = Modifier.weight(1f))
+                if (current) Text("✓ gewählt", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+            }
         }
         Text("Wetterdaten: Open-Meteo (kostenlos, ohne Konto)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

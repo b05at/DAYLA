@@ -33,8 +33,27 @@ object Weather {
         return Now(c.optDouble("temperature_2m"), c.optInt("weather_code"), c.optInt("is_day", 1) == 1, days)
     }
 
-    /** Ortssuche für die Einstellungen. */
-    suspend fun search(name: String): List<WeatherPlace> {
+    /**
+     * Ortssuche für die Einstellungen. Die Open-Meteo-Suche findet nur reine Ortsnamen –
+     * Eingaben wie „7350 Oberpullendorf, Burgenland“ werden deshalb schrittweise vereinfacht.
+     */
+    suspend fun search(input: String): List<WeatherPlace> {
+        val q = input.trim()
+        val tries = LinkedHashSet<String>()
+        tries += q
+        tries += q.substringBefore(',').trim()
+        val words = q.split(',', ' ', ';', '/').map { it.trim() }.filter { it.length >= 2 && !it.all(Char::isDigit) }
+        tries += words.joinToString(" ")
+        tries += words.sortedByDescending { it.length }
+        for (t in tries) {
+            if (t.length < 2) continue
+            val r = searchRaw(t)
+            if (r.isNotEmpty()) return r
+        }
+        return emptyList()
+    }
+
+    private suspend fun searchRaw(name: String): List<WeatherPlace> {
         val url = "https://geocoding-api.open-meteo.com/v1/search".toHttpUrl().newBuilder()
             .addQueryParameter("name", name)
             .addQueryParameter("count", "8")
