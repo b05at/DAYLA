@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Dayla" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/dayla_bg</item>
+        <item name="android:statusBarColor">@color/dayla_bg</item>
+        <item name="android:navigationBarColor">@color/dayla_bg</item>
+    </style>
+    <color name="dayla_bg">#0B1426</color>
+</resources>

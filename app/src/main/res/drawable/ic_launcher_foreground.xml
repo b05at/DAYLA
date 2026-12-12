@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berggipfel mit Schneekappe und Sonne -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFC928" android:pathData="M70,38m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+    <path android:fillColor="#5C6E96" android:pathData="M24,76 L44,48 L52,58 L62,44 L84,76 Z" />
+    <path android:fillColor="#F4F7FC" android:pathData="M44,48 L50.5,57 L47,55 L44,58 L41,54 Z" />
+    <path android:fillColor="#F4F7FC" android:pathData="M62,44 L69,54 L65,52 L62,55.5 L59,51 L56,52.5 Z" />
+    <path android:fillColor="#1E7BE0" android:pathData="M30,79 L78,79 A3,3 0,0 1,78 85 L30,85 A3,3 0,0 1,30 79 Z" />
+</vector>

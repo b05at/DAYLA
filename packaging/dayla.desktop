@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DAYLA
+Comment=Kalender-Dashboard mit Wetter und Müllkalender
+Exec=/usr/bin/dayla
+Icon=dayla
+Terminal=false
+Categories=Office;Calendar;
+StartupWMClass=at-b05-dayla-desktop-MainKt
