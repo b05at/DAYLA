@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -57,9 +58,20 @@ fun DaylaTheme(content: @Composable () -> Unit) {
 fun DesignScale(content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val base = LocalDensity.current
-        val s = min(maxHeight.value / 1000f, maxWidth.value / 1500f).coerceAtLeast(0.2f)
-        CompositionLocalProvider(LocalDensity provides Density(base.density * s, 1f)) {
+        val w = maxWidth.value
+        val h = maxHeight.value
+        // Hochformat: 1000 dp Breite, Inhalt untereinander. Querformat: 1000 dp Höhe,
+        // bei schmalen Bildschirmen (4:3) mindestens 1300 dp Breite – der Rest wächst mit.
+        val portrait = h > w * 1.05f
+        val s = (if (portrait) w / 1000f else min(h / 1000f, w / 1300f)).coerceAtLeast(0.2f)
+        CompositionLocalProvider(
+            LocalDensity provides Density(base.density * s, 1f),
+            LocalPortrait provides portrait,
+        ) {
             content()
         }
     }
 }
+
+/** true, wenn das Dashboard im Hochformat dargestellt wird. */
+val LocalPortrait = staticCompositionLocalOf { false }

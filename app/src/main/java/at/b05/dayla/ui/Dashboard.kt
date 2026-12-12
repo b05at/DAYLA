@@ -113,27 +113,47 @@ fun Dashboard(state: DaylaState, onSettings: () -> Unit) {
     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(C.BgTop, C.BgBottom)))) {
         Canvas(Modifier.fillMaxWidth().height(200.dp)) { drawHeaderMountains(size.height) }
 
+        val portrait = LocalPortrait.current
+        val calEvents = remember(state.events) { state.events.filter { !it.waste } } // Müll nur in „Als Nächstes“ und im Band
+        val calendar: @Composable (Modifier) -> Unit = { m ->
+            CalendarCard(
+                modifier = m,
+                events = calEvents,
+                today = today,
+                selected = selected,
+                month = month,
+                portrait = portrait,
+                onSelect = { touched(); selected = it; if (YearMonth.from(it) != month) month = YearMonth.from(it) },
+                onMonth = { touched(); month = month.plusMonths(it.toLong()) },
+            )
+        }
         Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 28.dp)) {
-            Header(now, onToday = { touched(); selected = today; month = YearMonth.from(today) }, onSettings = onSettings)
+            Header(now, portrait, onToday = { touched(); selected = today; month = YearMonth.from(today) }, onSettings = onSettings)
             Spacer(Modifier.height(30.dp))
-            Row(Modifier.fillMaxWidth().weight(1f)) {
-                CalendarCard(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    events = state.events,
-                    today = today,
-                    selected = selected,
-                    month = month,
-                    onSelect = { touched(); selected = it; if (YearMonth.from(it) != month) month = YearMonth.from(it) },
-                    onMonth = { touched(); month = month.plusMonths(it.toLong()) },
-                )
-                Spacer(Modifier.width(24.dp))
-                Column(Modifier.width(336.dp).fillMaxHeight()) {
+            if (portrait) {
+                calendar(Modifier.fillMaxWidth().weight(1f))
+                Spacer(Modifier.height(24.dp))
+                Row(Modifier.fillMaxWidth().height(470.dp)) {
                     if (state.settings.upNext) {
-                        WeatherCard(state, today, compact = true)
-                        Spacer(Modifier.height(20.dp))
-                        UpNextCard(state.events, now, Modifier.fillMaxWidth().weight(1f))
+                        Column(Modifier.width(400.dp).fillMaxHeight()) { WeatherCard(state, today) }
+                        Spacer(Modifier.width(24.dp))
+                        UpNextCard(state.events, now, Modifier.weight(1f).fillMaxHeight())
                     } else {
-                        WeatherCard(state, today)
+                        Column(Modifier.fillMaxWidth().fillMaxHeight()) { WeatherCard(state, today) }
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().weight(1f)) {
+                    calendar(Modifier.weight(1f).fillMaxHeight())
+                    Spacer(Modifier.width(24.dp))
+                    Column(Modifier.width(336.dp).fillMaxHeight()) {
+                        if (state.settings.upNext) {
+                            WeatherCard(state, today, compact = true)
+                            Spacer(Modifier.height(20.dp))
+                            UpNextCard(state.events, now, Modifier.fillMaxWidth().weight(1f))
+                        } else {
+                            WeatherCard(state, today)
+                        }
                     }
                 }
             }
@@ -152,21 +172,23 @@ fun Dashboard(state: DaylaState, onSettings: () -> Unit) {
 // ---------------------------------------------------------------- Kopfzeile
 
 @Composable
-private fun Header(now: LocalDateTime, onToday: () -> Unit, onSettings: () -> Unit) {
+private fun Header(now: LocalDateTime, portrait: Boolean, onToday: () -> Unit, onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(116.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             now.format(fmtTime),
-            color = C.Text, fontSize = 112.sp, fontWeight = FontWeight.Medium, letterSpacing = (-2).sp,
+            color = C.Text, fontSize = if (portrait) 100.sp else 112.sp, fontWeight = FontWeight.Medium, letterSpacing = (-2).sp,
             maxLines = 1,
         )
-        Spacer(Modifier.width(44.dp))
+        Spacer(Modifier.width(if (portrait) 26.dp else 44.dp))
         Box(Modifier.width(3.dp).height(92.dp).background(C.TextSoft.copy(alpha = 0.8f), RoundedCornerShape(2.dp)))
-        Spacer(Modifier.width(48.dp))
+        Spacer(Modifier.width(if (portrait) 26.dp else 48.dp))
         Text(
             now.format(fmtHeaderDate).replace("..", "."),
-            color = C.Text, fontSize = 44.sp, fontWeight = FontWeight.Normal, maxLines = 1,
+            color = C.Text, fontSize = if (portrait) 34.sp else 44.sp, fontWeight = FontWeight.Normal,
+            maxLines = if (portrait) 2 else 1, overflow = TextOverflow.Ellipsis, lineHeight = if (portrait) 40.sp else 52.sp,
+            modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(16.dp))
         HeaderButton(Icons.Filled.CalendarMonth, onToday)
         Spacer(Modifier.width(28.dp))
         HeaderButton(Icons.Filled.Settings, onSettings)
@@ -189,6 +211,7 @@ private fun CalendarCard(
     today: LocalDate,
     selected: LocalDate,
     month: YearMonth,
+    portrait: Boolean,
     onSelect: (LocalDate) -> Unit,
     onMonth: (Int) -> Unit,
 ) {
@@ -211,59 +234,86 @@ private fun CalendarCard(
         m
     }
 
-    Row(modifier.card()) {
-        // Monatsraster
-        Column(Modifier.weight(1.32f).fillMaxHeight().padding(start = 32.dp, end = 26.dp, top = 22.dp, bottom = 14.dp)) {
-            Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.CalendarMonth, null, tint = C.Text, modifier = Modifier.size(46.dp))
-                Spacer(Modifier.width(26.dp))
-                Text("Kalender", color = C.Text, fontSize = 34.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.size(52.dp).clip(CircleShape).clickable { onMonth(-1) }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.ChevronLeft, "Vormonat", tint = C.Text, modifier = Modifier.size(44.dp))
-                }
-                Text(
-                    month.format(fmtMonth), color = C.Text, fontSize = 27.sp,
-                    modifier = Modifier.widthIn(min = 190.dp).padding(horizontal = 6.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false,
-                )
-                Box(Modifier.size(52.dp).clip(CircleShape).clickable { onMonth(1) }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.ChevronRight, "Nächster Monat", tint = C.Text, modifier = Modifier.size(44.dp))
-                }
-            }
-            Spacer(Modifier.height(14.dp))
+    val grid: @Composable (Modifier) -> Unit = { m ->
+        MonthGrid(m, month, firstCell, weeks, byDay, today, selected, onSelect, onMonth)
+    }
+    val dayEvents = byDay[selected] ?: events.filter { it.occursOn(selected) }
+    if (portrait) {
+        Column(modifier.card()) {
+            grid(Modifier.fillMaxWidth().weight(1.25f).padding(start = 32.dp, end = 32.dp, top = 22.dp, bottom = 10.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(C.Divider))
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                for (d in DayOfWeek.values()) {
-                    Text(
-                        d.getDisplayName(TextStyle.SHORT, DE).take(2), color = C.TextSoft, fontSize = 26.sp,
-                        modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    )
-                }
+            DayAgenda(selected, dayEvents, Modifier.fillMaxWidth().weight(1f), headerHeight = 66.dp)
+        }
+    } else {
+        Row(modifier.card()) {
+            grid(Modifier.weight(1.32f).fillMaxHeight().padding(start = 32.dp, end = 26.dp, top = 22.dp, bottom = 14.dp))
+            Box(Modifier.width(1.dp).fillMaxHeight().background(C.Divider))
+            DayAgenda(selected, dayEvents, Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
+@Composable
+private fun MonthGrid(
+    modifier: Modifier,
+    month: YearMonth,
+    firstCell: LocalDate,
+    weeks: Int,
+    byDay: Map<LocalDate, List<Event>>,
+    today: LocalDate,
+    selected: LocalDate,
+    onSelect: (LocalDate) -> Unit,
+    onMonth: (Int) -> Unit,
+) {
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.CalendarMonth, null, tint = C.Text, modifier = Modifier.size(46.dp))
+            Spacer(Modifier.width(26.dp))
+            Text(
+                "Kalender", color = C.Text, fontSize = 34.sp, fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            Box(Modifier.size(52.dp).clip(CircleShape).clickable { onMonth(-1) }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.ChevronLeft, "Vormonat", tint = C.Text, modifier = Modifier.size(44.dp))
             }
-            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.SpaceEvenly) {
-                for (w in 0 until weeks) {
-                    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        for (i in 0 until 7) {
-                            val day = firstCell.plusDays(w * 7L + i)
-                            DayCell(
-                                day = day,
-                                inMonth = YearMonth.from(day) == month,
-                                isToday = day == today,
-                                isSelected = day == selected,
-                                dots = byDay[day].orEmpty().map { it.color }.distinct().take(3),
-                                modifier = Modifier.weight(1f).fillMaxHeight(),
-                                onClick = { onSelect(day) },
-                            )
-                        }
+            Text(
+                month.format(fmtMonth), color = C.Text, fontSize = 27.sp,
+                modifier = Modifier.widthIn(min = 190.dp).padding(horizontal = 6.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false,
+            )
+            Box(Modifier.size(52.dp).clip(CircleShape).clickable { onMonth(1) }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.ChevronRight, "Nächster Monat", tint = C.Text, modifier = Modifier.size(44.dp))
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(C.Divider))
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (d in DayOfWeek.values()) {
+                Text(
+                    d.getDisplayName(TextStyle.SHORT, DE).take(2), color = C.TextSoft, fontSize = 26.sp,
+                    modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        }
+        Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.SpaceEvenly) {
+            for (w in 0 until weeks) {
+                Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    for (i in 0 until 7) {
+                        val day = firstCell.plusDays(w * 7L + i)
+                        DayCell(
+                            day = day,
+                            inMonth = YearMonth.from(day) == month,
+                            isToday = day == today,
+                            isSelected = day == selected,
+                            dots = byDay[day].orEmpty().map { it.color }.distinct().take(3),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            onClick = { onSelect(day) },
+                        )
                     }
                 }
             }
         }
-        Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 0.dp).background(C.Divider))
-        // Tagesliste
-        DayAgenda(selected, byDay[selected] ?: events.filter { it.occursOn(selected) }, Modifier.weight(1f).fillMaxHeight())
     }
 }
 
@@ -304,10 +354,10 @@ private fun DayCell(
 }
 
 @Composable
-private fun DayAgenda(day: LocalDate, events: List<Event>, modifier: Modifier) {
+private fun DayAgenda(day: LocalDate, events: List<Event>, modifier: Modifier, headerHeight: Dp = 128.dp) {
     val sorted = remember(events) { events.sortedWith(compareBy<Event>({ !it.allDay }, { it.start }, { it.title })) }
     Column(modifier.padding(start = 30.dp, end = 26.dp, top = 22.dp, bottom = 14.dp)) {
-        Box(Modifier.fillMaxWidth().height(62.dp + 14.dp + 52.dp), contentAlignment = Alignment.BottomStart) {
+        Box(Modifier.fillMaxWidth().height(headerHeight), contentAlignment = Alignment.BottomStart) {
             Text(
                 day.format(fmtDayTitle), color = C.Text, fontSize = 33.sp, fontWeight = FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 12.dp),
@@ -466,11 +516,11 @@ private fun upNextLabel(e: Event, now: LocalDateTime): String {
     return "${relDay(e.start.toLocalDate(), today)} · ${e.start.format(fmtTime)}"
 }
 
-/** Die nächsten Termine über alle Tage (ohne Müll – der steht unten im Band). */
+/** Die nächsten Termine über alle Tage, inkl. Müllabfuhr. */
 @Composable
 private fun UpNextCard(events: List<Event>, now: LocalDateTime, modifier: Modifier) {
     val list = remember(events, now) {
-        events.filter { !it.waste && (if (it.end > it.start) it.end > now else it.start >= now) }
+        events.filter { if (it.end > it.start) it.end > now else it.start >= now }
             .sortedWith(compareBy<Event>({ it.start }, { !it.allDay }, { it.title }))
             .take(8)
     }
@@ -486,11 +536,16 @@ private fun UpNextCard(events: List<Event>, now: LocalDateTime, modifier: Modifi
             LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 items(list) { e ->
                     Row(Modifier.fillMaxWidth().height(72.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(7.dp).height(48.dp).clip(RoundedCornerShape(4.dp)).background(Color(e.color)))
+                        val accent = if (e.waste) wasteColor(e.title, Color(e.color)) else Color(e.color)
+                        Box(Modifier.width(7.dp).height(48.dp).clip(RoundedCornerShape(4.dp)).background(accent))
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
                             Text(upNextLabel(e, now), color = C.TextSoft, fontSize = 18.sp, maxLines = 1)
                             Text(e.title, color = C.Text, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (e.waste) {
+                            Spacer(Modifier.width(8.dp))
+                            Icon(Icons.Filled.Delete, null, tint = accent, modifier = Modifier.size(28.dp))
                         }
                     }
                     Box(Modifier.fillMaxWidth().height(1.dp).background(C.Divider))

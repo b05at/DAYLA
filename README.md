@@ -14,7 +14,7 @@ Wetter und die nächste Müllabfuhr als Vollbild.
   - **Google Kalender** über die „Privatadresse im iCal-Format“
     (calendar.google.com → Einstellungen → Kalender wählen → Privatadresse im iCal-Format)
   - beliebige **iCal-/ICS-Links** (webcal:// wird unterstützt)
-- **Müllkalender**: jeden Kalender als „Müll“ markieren → am Abholtag erscheint unten ein schmales Band („Müllabfuhr heute: Gelber Sack“), sonst ist es ausgeblendet.
+- **Müllkalender**: jeden Kalender als „Müll“ markieren → Abholtermine erscheinen nicht im Monatskalender, sondern in „Als Nächstes“ und am Abholtag als schmales Band unten („Müllabfuhr heute: Gelber Sack“).
 - **Wetter** von Open-Meteo (kostenlos, ohne Konto), Ort frei wählbar
 - Termine werden zwischengespeichert – das Dashboard zeigt auch ohne Netz die letzten Daten
 

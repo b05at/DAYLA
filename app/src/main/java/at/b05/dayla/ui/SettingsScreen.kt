@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -135,16 +137,27 @@ private fun Box2(content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** Farbauswahl: alle Farben direkt sichtbar, ein Tipp wählt (kein Rot wegen Rot-Grün-Schwäche). */
 @Composable
-private fun ColorDot(color: Long, onClick: () -> Unit) {
-    Box(
-        Modifier.size(30.dp).clip(CircleShape).background(Color(color)).border(2.dp, Color(0x55FFFFFF), CircleShape).clickable(onClick = onClick)
-    )
-}
-
-private fun nextColor(c: Long): Long {
-    val i = Palette.indexOf(c)
-    return Palette[(if (i < 0) 0 else i + 1) % Palette.size]
+private fun ColorPalette(selected: Long, onPick: (Long) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Farbe", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(2.dp))
+        for (c in Palette) {
+            val sel = c == selected
+            Box(
+                Modifier.size(34.dp).clip(CircleShape).background(Color(c))
+                    .border(if (sel) 3.dp else 1.dp, if (sel) Color.White else Color(0x33FFFFFF), CircleShape)
+                    .clickable { onPick(c) },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (sel) Icon(Icons.Filled.Check, "gewählt", tint = Color(0xFF0B1426), modifier = Modifier.size(20.dp))
+            }
+        }
+    }
 }
 
 @Composable
@@ -169,10 +182,6 @@ private fun MainSettings(
         for (src in s.sources) {
             Box2 {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (src.type == SourceType.ICS) {
-                        ColorDot(src.color) { updateSource(src.copy(color = nextColor(src.color))) }
-                        Spacer(Modifier.width(12.dp))
-                    }
                     Column(Modifier.weight(1f)) {
                         Text(src.name.ifBlank { "Kalender" }, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                         Text(
@@ -187,6 +196,7 @@ private fun MainSettings(
                     }
                 }
                 if (src.type == SourceType.ICS) {
+                    ColorPalette(src.color, { updateSource(src.copy(color = it)) })
                     FilterChip(
                         selected = src.waste, onClick = { updateSource(src.copy(waste = !src.waste)) },
                         label = { Text("Müllkalender") },
@@ -255,11 +265,12 @@ private fun CalendarRow(cal: CalInfo, error: String?, onChange: (CalInfo) -> Uni
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = cal.enabled, onCheckedChange = { onChange(cal.copy(enabled = it)) })
-            ColorDot(cal.color) { onChange(cal.copy(color = nextColor(cal.color))) }
-            Spacer(Modifier.width(12.dp))
+            Box(Modifier.size(14.dp).clip(CircleShape).background(Color(cal.color)))
+            Spacer(Modifier.width(10.dp))
             Text(cal.name, modifier = Modifier.weight(1f), maxLines = 1)
             FilterChip(selected = cal.waste, onClick = { onChange(cal.copy(waste = !cal.waste)) }, label = { Text("Müll") })
         }
+        if (cal.enabled) ColorPalette(cal.color, { onChange(cal.copy(color = it)) }, Modifier.padding(start = 48.dp, bottom = 6.dp))
         error?.let { Box(Modifier.padding(start = 48.dp)) { ErrorText(it) } }
     }
 }
