@@ -67,12 +67,12 @@ private const val LEFT = 40
 private data class Mark(val n: Int, val x: Int, val y: Int, val title: String, val text: String)
 
 private val marks = listOf(
-    Mark(1, 14, 50, "Uhr und Datum", "groß und ohne Begrüßung"),
-    Mark(2, 1430, 50, "Heute · Einstellungen", "Kalender springt auf heute · Kalender, Wetter, Anzeige"),
-    Mark(3, 14, 178, "Monatskalender", "Tag antippen, ‹ › wechselt den Monat; Striche = Termine in Kalenderfarbe; nach 2 Minuten zurück auf heute"),
-    Mark(4, 666, 178, "Gewählter Tag", "alle Termine des Tages mit Uhrzeit"),
-    Mark(5, 1121, 178, "Wetter", "Open-Meteo, Ort frei wählbar, 3-Tage-Vorschau"),
-    Mark(6, 1121, 593, "Als Nächstes (optional)", "die nächsten Termine über alle Tage, inkl. Müllabfuhr"),
+    Mark(1, 14, 88, "Uhr und Datum", "groß und ohne Begrüßung"),
+    Mark(2, 1430, 88, "Heute · Einstellungen", "Kalender springt auf heute · Kalender, Wetter, Anzeige"),
+    Mark(3, 14, 216, "Monatskalender", "Tag antippen, ‹ › wechselt den Monat; Striche = Termine in Kalenderfarbe; nach 2 Minuten zurück auf heute"),
+    Mark(4, 666, 216, "Gewählter Tag", "alle Termine des Tages mit Uhrzeit"),
+    Mark(5, 1121, 216, "Wetter", "Open-Meteo, Ort frei wählbar, 3-Tage-Vorschau"),
+    Mark(6, 1115, 600, "Als Nächstes (optional)", "die nächsten Termine über alle Tage, inkl. Müllabfuhr"),
     Mark(7, 14, 868, "Müllabfuhr", "nur am Abholtag sichtbar, Farbe je Tonne (ohne Rot)"),
 )
 
@@ -178,7 +178,7 @@ private fun SketchContent(state: DaylaState, version: String, now: LocalDateTime
                         }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(200.dp, 320.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, C.CardBorder, RoundedCornerShape(12.dp))) {
+                        Box(Modifier.size(280.dp, 448.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, C.CardBorder, RoundedCornerShape(12.dp))) {
                             DesignScale { Dashboard(state, onSettings = {}, fixedNow = now) }
                         }
                         Text("Hochformat", color = C.TextSoft, fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))

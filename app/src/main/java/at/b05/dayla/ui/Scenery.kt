@@ -52,7 +52,7 @@ private class Ridge(seed: Int, peaks: Int, val minH: Float, val maxH: Float, xFr
     }
 }
 
-private val farRidge = Ridge(seed = 7, peaks = 12, minH = 0.25f, maxH = 0.78f, xFrom = 0.40f, xTo = 1.02f)
+private val farRidge = Ridge(seed = 7, peaks = 14, minH = 0.30f, maxH = 0.86f, xFrom = 0.30f, xTo = 1.02f)
 private val midRidge = Ridge(seed = 21, peaks = 10, minH = 0.14f, maxH = 0.42f, xFrom = 0.30f, xTo = 1.02f)
 private val nearRidge = Ridge(seed = 33, peaks = 14, minH = 0.05f, maxH = 0.22f, xFrom = -0.02f, xTo = 1.02f)
 
@@ -64,17 +64,17 @@ fun DrawScope.drawBackdrop(mountainBase: Float, lakeTop: Float) {
     drawRect(Brush.verticalGradient(listOf(C.BgTop, Color(0xFF06102A), C.BgBottom)), size = size)
 
     // Mondlicht hinter dem Hauptgipfel
-    val glow = Offset(w * 0.68f, mountainBase * 0.35f)
-    drawCircle(Brush.radialGradient(listOf(Color(0x40355EC0), Color.Transparent), center = glow, radius = w * 0.32f), radius = w * 0.32f, center = glow)
+    val glow = Offset(w * 0.66f, mountainBase * 0.3f)
+    drawCircle(Brush.radialGradient(listOf(Color(0x66406FD8), Color.Transparent), center = glow, radius = w * 0.32f), radius = w * 0.32f, center = glow)
 
     fun mountains(alpha: Float) {
         drawPath(
             farRidge.path(w, mountainBase, mountainBase),
             Brush.verticalGradient(
-                0f to Color(0xFFE4ECFF), 0.08f to Color(0xFF9FB4E6), 0.26f to Color(0xFF3B5AA8), 1f to Color(0xFF0C1A44),
-                startY = mountainBase * 0.2f, endY = mountainBase,
+                0f to Color(0xFFF2F6FF), 0.10f to Color(0xFFB4C6F0), 0.30f to Color(0xFF4A6CC2), 0.65f to Color(0xFF1A3070), 1f to Color(0xFF0C1A44),
+                startY = mountainBase * 0.12f, endY = mountainBase,
             ),
-            alpha = 0.85f * alpha,
+            alpha = alpha,
         )
         drawPath(
             midRidge.path(w, mountainBase, mountainBase),

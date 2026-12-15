@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -67,7 +68,7 @@ import java.util.Locale
 
 private val DE = Locale.GERMAN
 private val fmtHeaderDate = DateTimeFormatter.ofPattern("EE, d. MMMM yyyy", DE)   // Mo., 14. Dezember 2026
-private val fmtDayTitle = DateTimeFormatter.ofPattern("EEEE, d. MMMM", DE)       // Montag, 14. Dezember
+private val fmtDayTitle = DateTimeFormatter.ofPattern("EE, d. MMMM", DE)         // Mo., 14. Dezember
 private val fmtMonth = DateTimeFormatter.ofPattern("MMMM yyyy", DE)              // Dezember 2026
 private val fmtShortDay = DateTimeFormatter.ofPattern("EE, d. MMM", DE)          // Do., 17. Dez.
 private val fmtTime = DateTimeFormatter.ofPattern("HH:mm", DE)
@@ -88,7 +89,7 @@ private fun Modifier.tap(onClick: () -> Unit) = clickable(
 /** Feste Abstände des Entwurfs (1000 dp hoch, siehe [DesignScale]). */
 private object L {
     val sidePad = 28.dp
-    val topPad = 62.dp      // Platz für die Berge über der Kopfzeile
+    val topPad = 100.dp     // Platz für die Berge über der Kopfzeile
     val bottomPad = 26.dp
     val gap = 18.dp
     val header = 112.dp
@@ -138,7 +139,7 @@ fun Dashboard(state: DaylaState, onSettings: () -> Unit, fixedNow: LocalDateTime
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
             val u = size.height / 1000f
-            drawBackdrop(mountainBase = (L.topPad.value + L.header.value * 0.6f) * u, lakeTop = size.height - 110f * u)
+            drawBackdrop(mountainBase = (L.topPad.value + L.header.value * 0.55f) * u, lakeTop = size.height - 110f * u)
         }
 
         Column(Modifier.fillMaxSize().padding(start = L.sidePad, end = L.sidePad, top = L.topPad, bottom = L.bottomPad)) {
@@ -376,7 +377,7 @@ private fun AgendaCard(day: LocalDate, events: List<Event>, modifier: Modifier) 
             Icon(Icons.Filled.CalendarMonth, null, tint = C.Text, modifier = Modifier.size(38.dp))
             Spacer(Modifier.width(16.dp))
             Text(
-                day.format(fmtDayTitle), color = C.Text, fontSize = 27.sp, fontWeight = FontWeight.Medium,
+                day.format(fmtDayTitle).replace("..", "."), color = C.Text, fontSize = 27.sp, fontWeight = FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -392,7 +393,8 @@ private fun AgendaCard(day: LocalDate, events: List<Event>, modifier: Modifier) 
                     Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).clip(CircleShape).background(Color(e.color)))
                         Spacer(Modifier.width(12.dp))
-                        Text(agendaLabel(e, day), color = C.TextSoft, fontSize = 23.sp, maxLines = 1, modifier = Modifier.width(120.dp))
+                        Text(agendaLabel(e, day), color = C.TextSoft, fontSize = 23.sp, maxLines = 1, modifier = Modifier.widthIn(min = 70.dp))
+                        Spacer(Modifier.width(14.dp))
                         Text(e.title, color = C.Text, fontSize = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         eventIcon(e)?.let {
                             Spacer(Modifier.width(8.dp))
