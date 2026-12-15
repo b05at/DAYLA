@@ -5,6 +5,10 @@ Wetter und die nächste Müllabfuhr als Vollbild.
 
 ## Funktionen
 
+![Funktionsskizze](docs/skizze.png)
+
+*Die Skizze wird bei jedem Build automatisch aus dem App-Code erzeugt.*
+
 - **Uhr und Datum** groß in der Kopfzeile (ohne Begrüßung)
 - **Monatskalender** mit Punkten an Tagen mit Terminen; Tag antippen zeigt die Termine rechts.
   Nach 2 Minuten ohne Berührung springt die Ansicht zurück auf heute.

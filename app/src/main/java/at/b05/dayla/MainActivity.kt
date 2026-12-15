@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
             BackHandler(enabled = open.value) { open.value = false }
             // Dashboard im Vollbild, Einstellungen mit System-Leisten (Tastatur, Zurück)
             LaunchedEffect(open.value) { systemBars(show = open.value) }
-            Box(if (open.value) Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0B1426)).safeDrawingPadding() else Modifier.fillMaxSize()) {
+            Box(if (open.value) Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0B1630)).safeDrawingPadding() else Modifier.fillMaxSize()) {
                 DaylaRoot(state, open) { UpdateSection() }
             }
         }

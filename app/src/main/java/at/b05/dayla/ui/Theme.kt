@@ -15,15 +15,19 @@ import kotlin.math.min
 
 /** Farben des Dashboards (dunkel, ohne Rot). */
 object C {
-    val BgTop = Color(0xFF0B1426)
-    val BgBottom = Color(0xFF0A1020)
-    val Card = Color(0xD9142039)
-    val CardBorder = Color(0x33A9BCE0)
-    val Divider = Color(0x2EA9BCE0)
-    val Text = Color(0xFFF4F7FC)
-    val TextSoft = Color(0xFFC9D3E6)
-    val TextDim = Color(0xFF7D8AA6)
-    val Accent = Color(0xFF1E7BE0)
+    val BgTop = Color(0xFF071330)
+    val BgBottom = Color(0xFF040A1C)
+    // Glaskarten: leicht durchscheinend, oben etwas heller, bläulicher Rand
+    val CardTop = Color(0xC81A2D63)
+    val Card = Color(0xB80E1B44)
+    val CardBorder = Color(0x993A62C8)
+    val Tile = Color(0x8C1A2B5E)
+    val TileBorder = Color(0x40527BD8)
+    val Divider = Color(0x4D5A80D6)
+    val Text = Color(0xFFF4F7FF)
+    val TextSoft = Color(0xFFAFC2EA)
+    val TextDim = Color(0xFF6E83B4)
+    val Accent = Color(0xFF1A73E8)
     val Sun = Color(0xFFFFC928)
 }
 
@@ -36,9 +40,9 @@ fun DaylaTheme(content: @Composable () -> Unit) {
             primaryContainer = Color(0xFF1E4A7A),
             onPrimaryContainer = Color(0xFFD6E8FF),
             secondary = Color(0xFF8FB8E8),
-            background = C.BgTop,
-            surface = Color(0xFF111B31),
-            surfaceVariant = Color(0xFF1A2640),
+            background = Color(0xFF0B1630),
+            surface = Color(0xFF101C3C),
+            surfaceVariant = Color(0xFF17264D),
             onSurface = C.Text,
             onSurfaceVariant = C.TextSoft,
             outline = Color(0xFF4A5A7A),

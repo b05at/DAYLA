@@ -3,7 +3,7 @@ name: Build & Release
 on:
   push:
     branches: [ main ]
-    paths-ignore: [ "**.md" ]
+    paths-ignore: [ "**.md", "docs/**" ]
   workflow_dispatch:
 
 permissions:
@@ -89,8 +89,25 @@ jobs:
           ./gradlew --no-daemon :desktop:linuxLib
           sh packaging/build-linux.sh "$VERSION_NAME" desktop/build/linux/lib dist
 
+      - name: Funktionsskizze rendern
+        run: |
+          ./gradlew --no-daemon :desktop:renderSketch
+          cp docs/skizze.png "dist/DAYLA-${VERSION_NAME}-skizze.png"
+
       - name: An Release anhängen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION_NAME }}
           files: dist/*
+
+      - name: Funktionsskizze ins Repo (docs/skizze.png)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/skizze.png
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Funktionsskizze für v${VERSION_NAME} [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 5
+          done

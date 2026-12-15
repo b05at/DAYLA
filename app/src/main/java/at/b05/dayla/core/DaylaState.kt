@@ -137,6 +137,13 @@ class DaylaState(private val store: Store, private val scope: CoroutineScope) {
         }
     }
 
+    /** Nur für die Funktionsskizze: feste Beispieldaten statt Netz. */
+    fun showPreview(settings: Settings, events: List<Event>, weather: Weather.Now) {
+        this.settings = settings
+        this.events = events
+        this.weather = weather
+    }
+
     /** Schlüssel für Fehleranzeige in den Einstellungen. */
     companion object {
         fun keyOf(src: CalendarSource, cal: CalInfo?) = if (cal == null) src.id else "${src.id}|${cal.href}"

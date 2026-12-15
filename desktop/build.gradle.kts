@@ -59,3 +59,13 @@ val linuxLib by tasks.registering(Sync::class) {
     from(configurations.named("runtimeClasspath"))
     into(layout.buildDirectory.dir("linux/lib"))
 }
+
+// Funktionsskizze (docs/skizze.png) aus dem echten Dashboard-Code – läuft bei jedem Build in der CI
+val renderSketch by tasks.registering(JavaExec::class) {
+    group = "documentation"
+    description = "Rendert die Funktionsskizze nach docs/skizze.png"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("at.b05.dayla.desktop.sketch.SketchKt")
+    args(rootProject.file("docs/skizze.png").absolutePath, appVersion)
+    jvmArgs("-Djava.awt.headless=true", "-Dfile.encoding=UTF-8")
+}
