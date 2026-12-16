@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -453,11 +454,11 @@ private fun WeatherCard(state: DaylaState, today: LocalDate, modifier: Modifier)
 
 @Composable
 private fun RowScope.WeatherNow(state: DaylaState, w: Weather.Now, today: LocalDate) {
-        WeatherGlyph(w.code, w.isDay, Modifier.size(92.dp))
+        WeatherGlyph(w.code, w.isDay, Modifier.size(84.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text("${Math.round(w.temp)}°", color = C.Text, fontSize = 58.sp, fontWeight = FontWeight.Medium, maxLines = 1, lineHeight = 62.sp)
-            Text(Weather.describe(w.code), color = C.Text, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(Weather.describe(w.code), color = C.Text, fontSize = 17.sp, maxLines = 2, lineHeight = 20.sp, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.LocationOn, null, tint = C.TextSoft, modifier = Modifier.size(16.dp))
                 Text(
@@ -469,7 +470,7 @@ private fun RowScope.WeatherNow(state: DaylaState, w: Weather.Now, today: LocalD
         val next = w.days.filter { it.date.isAfter(today) }.take(3)
         Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 8.dp).background(C.Divider))
         for (d in next) {
-            Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(66.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, DE).take(2), color = C.Text, fontSize = 18.sp)
                 WeatherGlyph(d.code, true, Modifier.size(44.dp))
                 Text(signed(d.max), color = C.Text, fontSize = 20.sp, maxLines = 1)
@@ -511,19 +512,23 @@ private fun UpNextCard(events: List<Event>, now: LocalDateTime, modifier: Modifi
                 Text("Keine anstehenden Termine", color = C.TextDim, fontSize = 19.sp)
             }
         } else {
-            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-                items(list) { e ->
-                    val accent = if (e.waste) wasteColor(e.title, Color(e.color)) else Color(e.color)
-                    Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(5.dp).height(38.dp).clip(RoundedCornerShape(3.dp)).background(accent))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(upNextLabel(e, now), color = C.TextSoft, fontSize = 15.sp, maxLines = 1, lineHeight = 18.sp)
-                            Text(e.title, color = C.Text, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
-                        }
-                        if (e.waste) {
-                            Spacer(Modifier.width(6.dp))
-                            Icon(Icons.Filled.Delete, null, tint = accent, modifier = Modifier.size(24.dp))
+            // Nur so viele Einträge, wie ganz hineinpassen (nichts halb abgeschnitten)
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val fit = (maxHeight / 54.dp).toInt().coerceAtLeast(1)
+                Column {
+                    for (e in list.take(fit)) {
+                        val accent = if (e.waste) wasteColor(e.title, Color(e.color)) else Color(e.color)
+                        Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.width(5.dp).height(38.dp).clip(RoundedCornerShape(3.dp)).background(accent))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(upNextLabel(e, now), color = C.TextSoft, fontSize = 15.sp, maxLines = 1, lineHeight = 18.sp)
+                                Text(e.title, color = C.Text, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
+                            }
+                            if (e.waste) {
+                                Spacer(Modifier.width(6.dp))
+                                Icon(Icons.Filled.Delete, null, tint = accent, modifier = Modifier.size(24.dp))
+                            }
                         }
                     }
                 }
