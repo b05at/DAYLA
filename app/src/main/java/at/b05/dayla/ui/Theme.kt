@@ -55,7 +55,7 @@ fun DaylaTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * Skaliert den Inhalt so, dass die Bildschirmhöhe 1000 dp entspricht (Entwurfsmaß des Dashboards).
+ * Skaliert den Inhalt auf das Entwurfsmaß des Dashboards (Querformat 760 Einheiten hoch, Hochformat 760 breit).
  * Funktioniert damit auf 8-Zoll-Tablets genauso wie auf großen Linux-Bildschirmen.
  */
 @Composable
@@ -64,10 +64,10 @@ fun DesignScale(content: @Composable () -> Unit) {
         val base = LocalDensity.current
         val w = maxWidth.value
         val h = maxHeight.value
-        // Hochformat: 1000 dp Breite, Inhalt untereinander. Querformat: 1000 dp Höhe,
-        // bei schmalen Bildschirmen (4:3) mindestens 1300 dp Breite – der Rest wächst mit.
+        // Entwurfsmaß: Querformat 760 Einheiten hoch (mind. 1150 breit), Hochformat 760 breit.
+        // So wird alles auf kleinen Tablets groß genug und füllt große Bildschirme ohne Leerraum.
         val portrait = h > w * 1.05f
-        val s = (if (portrait) w / 1000f else min(h / 1000f, w / 1300f)).coerceAtLeast(0.2f)
+        val s = (if (portrait) w / 760f else min(h / 760f, w / 1150f)).coerceAtLeast(0.2f)
         CompositionLocalProvider(
             LocalDensity provides Density(base.density * s, 1f),
             LocalPortrait provides portrait,

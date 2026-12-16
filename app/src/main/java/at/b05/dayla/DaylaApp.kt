@@ -3,7 +3,7 @@ package at.b05.dayla
 import android.app.Application
 import at.b05.dayla.core.DaylaState
 import at.b05.dayla.core.Store
-import at.b05.dayla.update.AutoUpdate
+import at.b05.dayla.update.Updates
 import kotlinx.coroutines.MainScope
 
 class DaylaApp : Application() {
@@ -12,6 +12,6 @@ class DaylaApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        AutoUpdate.schedule(this)
+        Updates.startPeriodic(this, MainScope())
     }
 }

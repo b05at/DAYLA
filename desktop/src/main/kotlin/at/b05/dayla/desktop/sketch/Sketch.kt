@@ -67,13 +67,13 @@ private const val LEFT = 40
 private data class Mark(val n: Int, val x: Int, val y: Int, val title: String, val text: String)
 
 private val marks = listOf(
-    Mark(1, 14, 88, "Uhr und Datum", "groß und ohne Begrüßung"),
-    Mark(2, 1430, 88, "Heute · Einstellungen", "Kalender springt auf heute · Kalender, Wetter, Anzeige"),
-    Mark(3, 14, 216, "Monatskalender", "Tag antippen, ‹ › wechselt den Monat; Striche = Termine in Kalenderfarbe; nach 2 Minuten zurück auf heute"),
-    Mark(4, 666, 216, "Gewählter Tag", "alle Termine des Tages mit Uhrzeit"),
-    Mark(5, 1121, 216, "Wetter", "Open-Meteo, Ort frei wählbar, 3-Tage-Vorschau"),
-    Mark(6, 1115, 600, "Als Nächstes (optional)", "die nächsten Termine über alle Tage, inkl. Müllabfuhr"),
-    Mark(7, 14, 868, "Müllabfuhr", "nur am Abholtag sichtbar, Farbe je Tonne (ohne Rot)"),
+    Mark(1, 11, 8, "Uhr und Datum", "groß und ohne Begrüßung"),
+    Mark(2, 1361, 8, "Heute · Einstellungen", "Kalender springt auf heute · Kalender, Wetter, Anzeige, Updates"),
+    Mark(3, 11, 147, "Monatskalender", "Tag antippen, ‹ › wechselt den Monat; Striche = Termine in Kalenderfarbe; nach 2 Minuten zurück auf heute"),
+    Mark(4, 866, 147, "Wetter", "jetzt + 3 Tage, Open-Meteo, Ort frei wählbar"),
+    Mark(5, 866, 363, "Gewählter Tag", "nur so hoch wie nötig – bis 4 Termine, dann „+ n weitere“"),
+    Mark(6, 866, 628, "Als Nächstes (optional)", "füllt den restlichen Platz: nächste Termine inkl. Müllabfuhr"),
+    Mark(7, 11, 874, "Müllabfuhr", "nur am Abholtag sichtbar, Farbe je Tonne (ohne Rot)"),
 )
 
 private val more = listOf(
@@ -81,8 +81,8 @@ private val more = listOf(
     "Jeder Kalender als „Müll“ markierbar – Müll erscheint nicht im Monatskalender",
     "Kalenderfarben mit einem Tipp wählbar",
     "Ohne Netz: zuletzt geladene Termine bleiben sichtbar",
-    "Passt sich der Bildschirmgröße an, eigenes Hochformat-Layout",
-    "Android (APK) und Linux (.deb/.rpm) mit automatischen Updates",
+    "Passt sich jeder Bildschirmgröße an (Tablet bis Monitor), eigenes Hochformat-Layout",
+    "Android (APK) und Linux (.deb/.rpm); Updates über GitHub-Releases mit Hinweis",
 )
 
 private fun demoState(now: LocalDateTime): DaylaState {

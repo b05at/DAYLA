@@ -1,6 +1,10 @@
 package at.b05.dayla.update
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import at.b05.dayla.BuildConfig
 import at.b05.dayla.core.Http
 import at.b05.dayla.core.fetch
@@ -34,7 +38,7 @@ class Updater(private val context: Context) {
             Request.Builder().url("https://api.github.com/repos/$repo/releases/latest")
                 .header("Accept", "application/vnd.github+json").gh().build().fetch()
         } catch (e: at.b05.dayla.core.HttpException) {
-            if (e.code == 404) throw IOException("Noch kein Release vorhanden") else throw e
+            if (e.code == 404) throw IOException("Kein Release gefunden") else throw e
         }
         val o = JSONObject(json)
         val tag = o.optString("tag_name").removePrefix("v").removePrefix("V")
@@ -42,8 +46,7 @@ class Updater(private val context: Context) {
         var asset: JSONObject? = null
         for (i in 0 until assets.length()) {
             val a = assets.getJSONObject(i)
-            val n = a.optString("name")
-            if (n.endsWith(".apk", ignoreCase = true)) { asset = a; break }
+            if (a.optString("name").endsWith(".apk", ignoreCase = true)) { asset = a; break }
         }
         asset ?: return null
         if (!isNewer(tag, BuildConfig.VERSION_NAME)) return null
@@ -80,6 +83,23 @@ class Updater(private val context: Context) {
             }
         }
         target
+    }
+
+    fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
+
+    fun openInstallPermissionSettings() {
+        context.startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
+    fun install(file: File) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
     }
 
     companion object {

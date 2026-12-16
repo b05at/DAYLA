@@ -86,14 +86,15 @@ private fun Modifier.tap(onClick: () -> Unit) = clickable(
     interactionSource = MutableInteractionSource(), indication = null, onClick = onClick,
 )
 
-/** Feste Abstände des Entwurfs (1000 dp hoch, siehe [DesignScale]). */
+/** Feste Maße des Entwurfs (Querformat 760 Einheiten hoch, siehe [DesignScale]). */
 private object L {
-    val sidePad = 28.dp
-    val topPad = 100.dp     // Platz für die Berge über der Kopfzeile
-    val bottomPad = 26.dp
-    val gap = 18.dp
-    val header = 112.dp
-    val band = 92.dp
+    val side = 18.dp
+    val top = 16.dp
+    val bottom = 16.dp
+    val gap = 14.dp
+    val header = 92.dp
+    val band = 70.dp
+    val weather = 150.dp
 }
 
 /**
@@ -135,14 +136,18 @@ fun Dashboard(state: DaylaState, onSettings: () -> Unit, fixedNow: LocalDateTime
         state.events.filter { it.waste && it.occursOn(today) }.distinctBy { it.title }
     }
     val upNext = state.settings.upNext
+    val dayEvents = remember(calEvents, selected) {
+        calEvents.filter { it.occursOn(selected) }.sortedWith(compareBy<Event>({ !it.allDay }, { it.start }, { it.title }))
+    }
 
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
-            val u = size.height / 1000f
-            drawBackdrop(mountainBase = (L.topPad.value + L.header.value * 0.55f) * u, lakeTop = size.height - 110f * u)
+            val u = if (portrait) size.width / 760f else size.height / 760f
+            // Berge hinter der (durchscheinenden) Kopfzeile, See ganz unten
+            drawBackdrop(mountainBase = (L.top.value + L.header.value) * u, lakeTop = size.height - 70f * u)
         }
 
-        Column(Modifier.fillMaxSize().padding(start = L.sidePad, end = L.sidePad, top = L.topPad, bottom = L.bottomPad)) {
+        Column(Modifier.fillMaxSize().padding(start = L.side, end = L.side, top = L.top, bottom = L.bottom)) {
             HeaderCard(now, portrait, onToday = { touched(); selected = today; month = YearMonth.from(today) }, onSettings = onSettings)
             Spacer(Modifier.height(L.gap))
 
@@ -153,36 +158,35 @@ fun Dashboard(state: DaylaState, onSettings: () -> Unit, fixedNow: LocalDateTime
                     onMonth = { touched(); month = month.plusMonths(it.toLong()) },
                 )
             }
-            val agenda: @Composable (Modifier) -> Unit = { m ->
-                AgendaCard(selected, calEvents.filter { it.occursOn(selected) }, m)
-            }
-            val rightColumn: @Composable (Modifier) -> Unit = { m ->
-                Column(m) {
-                    if (upNext) {
-                        WeatherCard(state, today, Modifier.fillMaxWidth().weight(1.55f))
-                        Spacer(Modifier.height(L.gap))
-                        UpNextCard(state.events, now, Modifier.fillMaxWidth().weight(1f))
-                    } else {
-                        WeatherCard(state, today, Modifier.fillMaxWidth().weight(1f, fill = false).height(420.dp))
-                    }
-                }
-            }
 
             if (portrait) {
-                calendar(Modifier.fillMaxWidth().weight(1.1f))
+                calendar(Modifier.fillMaxWidth().weight(1.15f))
+                Spacer(Modifier.height(L.gap))
+                WeatherCard(state, today, Modifier.fillMaxWidth().height(L.weather))
                 Spacer(Modifier.height(L.gap))
                 Row(Modifier.fillMaxWidth().weight(1f)) {
-                    agenda(Modifier.weight(1f).fillMaxHeight())
-                    Spacer(Modifier.width(L.gap))
-                    rightColumn(Modifier.weight(1f).fillMaxHeight())
+                    AgendaCard(selected, dayEvents, Modifier.weight(1f).fillMaxHeight(), fill = true)
+                    if (upNext) {
+                        Spacer(Modifier.width(L.gap))
+                        UpNextCard(state.events, now, Modifier.weight(1f).fillMaxHeight())
+                    }
                 }
             } else {
                 Row(Modifier.fillMaxWidth().weight(1f)) {
-                    calendar(Modifier.weight(1.45f).fillMaxHeight())
+                    calendar(Modifier.weight(1.2f).fillMaxHeight())
                     Spacer(Modifier.width(L.gap))
-                    agenda(Modifier.weight(1f).fillMaxHeight())
-                    Spacer(Modifier.width(L.gap))
-                    rightColumn(Modifier.weight(1f).fillMaxHeight())
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        WeatherCard(state, today, Modifier.fillMaxWidth().height(L.weather))
+                        Spacer(Modifier.height(L.gap))
+                        if (upNext) {
+                            // Tag nur so hoch wie nötig, der Rest gehört „Als Nächstes“
+                            AgendaCard(selected, dayEvents, Modifier.fillMaxWidth(), fill = false)
+                            Spacer(Modifier.height(L.gap))
+                            UpNextCard(state.events, now, Modifier.fillMaxWidth().weight(1f))
+                        } else {
+                            AgendaCard(selected, dayEvents, Modifier.fillMaxWidth().weight(1f), fill = true)
+                        }
+                    }
                 }
             }
 
@@ -200,31 +204,31 @@ fun Dashboard(state: DaylaState, onSettings: () -> Unit, fixedNow: LocalDateTime
 @Composable
 private fun HeaderCard(now: LocalDateTime, portrait: Boolean, onToday: () -> Unit, onSettings: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(L.header).glass().padding(start = 34.dp, end = 18.dp),
+        Modifier.fillMaxWidth().height(L.header).glass().padding(start = 26.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            now.format(fmtTime), color = C.Text, fontSize = if (portrait) 84.sp else 92.sp,
-            fontWeight = FontWeight.Medium, letterSpacing = (-1.5).sp, maxLines = 1,
+            now.format(fmtTime), color = C.Text, fontSize = if (portrait) 62.sp else 70.sp,
+            fontWeight = FontWeight.Medium, letterSpacing = (-1).sp, maxLines = 1,
         )
-        Spacer(Modifier.width(if (portrait) 22.dp else 34.dp))
-        Box(Modifier.width(3.dp).height(68.dp).background(C.TextSoft.copy(alpha = 0.85f), RoundedCornerShape(2.dp)))
-        Spacer(Modifier.width(if (portrait) 22.dp else 34.dp))
+        Spacer(Modifier.width(22.dp))
+        Box(Modifier.width(3.dp).height(54.dp).background(C.TextSoft.copy(alpha = 0.85f), RoundedCornerShape(2.dp)))
+        Spacer(Modifier.width(22.dp))
         Text(
             now.format(fmtHeaderDate).replace("..", "."),
-            color = C.Text, fontSize = if (portrait) 32.sp else 40.sp, maxLines = if (portrait) 2 else 1,
-            lineHeight = if (portrait) 38.sp else 48.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            color = C.Text, fontSize = if (portrait) 26.sp else 32.sp, maxLines = if (portrait) 2 else 1,
+            lineHeight = if (portrait) 30.sp else 38.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
+        Spacer(Modifier.width(10.dp))
+        SquareButton(Icons.Filled.Apps, "Heute", 64.dp, onToday)
         Spacer(Modifier.width(12.dp))
-        SquareButton(Icons.Filled.Apps, "Heute", 76.dp, onToday)
-        Spacer(Modifier.width(16.dp))
-        SquareButton(Icons.Filled.Settings, "Einstellungen", 76.dp, onSettings)
+        SquareButton(Icons.Filled.Settings, "Einstellungen", 64.dp, onSettings)
     }
 }
 
 @Composable
 private fun SquareButton(icon: ImageVector, label: String, size: Dp, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(14.dp)
     Box(
         Modifier.size(size).clip(shape).background(C.Tile).border(1.5.dp, C.CardBorder, shape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -265,24 +269,24 @@ private fun CalendarCard(
         m
     }
 
-    Column(modifier.glass().padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 18.dp)) {
-        Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier.glass().padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 12.dp)) {
+        Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Kalender", color = C.Text, fontSize = 30.sp, fontWeight = FontWeight.Medium,
+                "Kalender", color = C.Text, fontSize = 26.sp, fontWeight = FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
-            Text(month.format(fmtMonth), color = C.Text, fontSize = 25.sp, maxLines = 1, softWrap = false)
-            Spacer(Modifier.width(16.dp))
-            SquareButton(Icons.Filled.ChevronLeft, "Vormonat", 54.dp) { onMonth(-1) }
-            Spacer(Modifier.width(10.dp))
-            SquareButton(Icons.Filled.ChevronRight, "Nächster Monat", 54.dp) { onMonth(1) }
+            Text(month.format(fmtMonth), color = C.Text, fontSize = 23.sp, maxLines = 1, softWrap = false)
+            Spacer(Modifier.width(14.dp))
+            SquareButton(Icons.Filled.ChevronLeft, "Vormonat", 46.dp) { onMonth(-1) }
+            Spacer(Modifier.width(8.dp))
+            SquareButton(Icons.Filled.ChevronRight, "Nächster Monat", 46.dp) { onMonth(1) }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(C.Divider))
-        Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
             for (d in DayOfWeek.values()) {
                 Text(
-                    d.getDisplayName(TextStyle.SHORT, DE).take(2), color = C.TextSoft, fontSize = 21.sp,
+                    d.getDisplayName(TextStyle.SHORT, DE).take(2), color = C.TextSoft, fontSize = 18.sp,
                     modifier = Modifier.weight(1f), textAlign = TextAlign.Center,
                 )
             }
@@ -311,7 +315,7 @@ private fun CalendarCard(
 private fun RowScope.DayTile(
     day: LocalDate, inMonth: Boolean, isToday: Boolean, isSelected: Boolean, dots: List<Long>, onClick: () -> Unit,
 ) {
-    Box(Modifier.weight(1f).fillMaxHeight().padding(4.dp)) {
+    Box(Modifier.weight(1f).fillMaxHeight().padding(3.dp)) {
         Box(
             Modifier.fillMaxSize().clip(tileShape)
                 .background(
@@ -336,7 +340,7 @@ private fun RowScope.DayTile(
                     inMonth -> C.Text
                     else -> C.TextDim
                 },
-                fontSize = 27.sp,
+                fontSize = 26.sp,
                 fontWeight = if (isToday) FontWeight.Medium else FontWeight.Normal,
             )
             if (dots.isNotEmpty()) {
@@ -356,7 +360,7 @@ private fun RowScope.DayTile(
     }
 }
 
-// ---------------------------------------------------------------- Tagesliste
+// ---------------------------------------------------------------- Gewählter Tag
 
 private fun agendaLabel(e: Event, day: LocalDate): String {
     if (e.allDay) return "Ganztägig"
@@ -370,37 +374,54 @@ private fun agendaLabel(e: Event, day: LocalDate): String {
 }
 
 @Composable
-private fun AgendaCard(day: LocalDate, events: List<Event>, modifier: Modifier) {
-    val sorted = remember(events) { events.sortedWith(compareBy<Event>({ !it.allDay }, { it.start }, { it.title })) }
-    Column(modifier.glass().padding(start = 24.dp, end = 22.dp, top = 18.dp, bottom = 12.dp)) {
-        Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.CalendarMonth, null, tint = C.Text, modifier = Modifier.size(38.dp))
-            Spacer(Modifier.width(16.dp))
+private fun AgendaRow(e: Event, day: LocalDate) {
+    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(Color(e.color)))
+        Spacer(Modifier.width(10.dp))
+        Text(agendaLabel(e, day), color = C.TextSoft, fontSize = 20.sp, maxLines = 1, modifier = Modifier.widthIn(min = 58.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(e.title, color = C.Text, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        eventIcon(e)?.let {
+            Spacer(Modifier.width(6.dp))
+            Icon(it, null, tint = C.TextSoft, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+/**
+ * Termine des gewählten Tags. [fill] = Karte füllt den Platz (scrollbar);
+ * sonst nur so hoch wie nötig (max. 4 Termine, dann „+ n weitere“).
+ */
+@Composable
+private fun AgendaCard(day: LocalDate, events: List<Event>, modifier: Modifier, fill: Boolean) {
+    Column(modifier.glass().padding(start = 18.dp, end = 16.dp, top = 10.dp, bottom = 10.dp)) {
+        Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.CalendarMonth, null, tint = C.Text, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(12.dp))
             Text(
-                day.format(fmtDayTitle).replace("..", "."), color = C.Text, fontSize = 27.sp, fontWeight = FontWeight.Medium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                day.format(fmtDayTitle).replace("..", "."), color = C.Text, fontSize = 22.sp, fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
         }
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(C.Divider))
-        if (sorted.isEmpty()) {
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("Keine Termine", color = C.TextDim, fontSize = 24.sp)
+        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(C.Divider))
+        when {
+            events.isEmpty() -> {
+                Box(
+                    if (fill) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(36.dp),
+                    contentAlignment = if (fill) Alignment.Center else Alignment.CenterStart,
+                ) {
+                    Text("Keine Termine", color = C.TextDim, fontSize = 19.sp)
+                }
             }
-        } else {
-            LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
-                items(sorted) { e ->
-                    Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(Color(e.color)))
-                        Spacer(Modifier.width(12.dp))
-                        Text(agendaLabel(e, day), color = C.TextSoft, fontSize = 23.sp, maxLines = 1, modifier = Modifier.widthIn(min = 70.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Text(e.title, color = C.Text, fontSize = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        eventIcon(e)?.let {
-                            Spacer(Modifier.width(8.dp))
-                            Icon(it, null, tint = C.TextSoft, modifier = Modifier.size(28.dp))
-                        }
-                    }
+            fill -> {
+                LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                    items(events) { e -> AgendaRow(e, day) }
+                }
+            }
+            else -> {
+                for (e in events.take(4)) AgendaRow(e, day)
+                if (events.size > 4) {
+                    Text("+ ${events.size - 4} weitere", color = C.TextSoft, fontSize = 17.sp, modifier = Modifier.padding(start = 22.dp, top = 2.dp))
                 }
             }
         }
@@ -414,47 +435,46 @@ private fun signed(t: Double): String {
     return if (r > 0) "+$r°" else "$r°"
 }
 
+/** Wetter in einer Zeile: jetzt links, die nächsten 3 Tage rechts. */
 @Composable
 private fun WeatherCard(state: DaylaState, today: LocalDate, modifier: Modifier) {
     val w = state.weather
-    Column(modifier.glass().padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 16.dp)) {
-        Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Wetter", color = C.Text, fontSize = 30.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Icon(Icons.Filled.LocationOn, null, tint = C.TextSoft, modifier = Modifier.size(22.dp))
-            Text(
-                Weather.shortName(state.settings.place), color = C.TextSoft, fontSize = 20.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp),
-            )
-        }
+    Row(modifier.glass().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (w == null) {
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text(if (state.weatherError != null) "Wetter nicht verfügbar" else "Wetter wird geladen …", color = C.TextDim, fontSize = 22.sp)
-            }
+            Text(
+                if (state.weatherError != null) "Wetter nicht verfügbar" else "Wetter wird geladen …",
+                color = C.TextDim, fontSize = 20.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center,
+            )
         } else {
-            Row(
-                Modifier.fillMaxWidth().weight(1f),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-            ) {
-                WeatherGlyph(w.code, w.isDay, Modifier.size(124.dp))
-                Spacer(Modifier.width(14.dp))
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${Math.round(w.temp)}°", color = C.Text, fontSize = 84.sp, fontWeight = FontWeight.Medium, maxLines = 1, lineHeight = 88.sp)
-                    Text(Weather.describe(w.code), color = C.Text, fontSize = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(C.Divider))
-            val next = w.days.filter { it.date.isAfter(today) }.take(3)
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                for (d in next) {
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, DE).take(2), color = C.Text, fontSize = 21.sp)
-                        WeatherGlyph(d.code, true, Modifier.size(50.dp))
-                        Text(signed(d.max), color = C.Text, fontSize = 24.sp, maxLines = 1)
-                    }
-                }
-            }
+            WeatherNow(state, w, today)
         }
     }
+}
+
+@Composable
+private fun RowScope.WeatherNow(state: DaylaState, w: Weather.Now, today: LocalDate) {
+        WeatherGlyph(w.code, w.isDay, Modifier.size(92.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text("${Math.round(w.temp)}°", color = C.Text, fontSize = 58.sp, fontWeight = FontWeight.Medium, maxLines = 1, lineHeight = 62.sp)
+            Text(Weather.describe(w.code), color = C.Text, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.LocationOn, null, tint = C.TextSoft, modifier = Modifier.size(16.dp))
+                Text(
+                    Weather.shortName(state.settings.place), color = C.TextSoft, fontSize = 15.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp),
+                )
+            }
+        }
+        val next = w.days.filter { it.date.isAfter(today) }.take(3)
+        Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 8.dp).background(C.Divider))
+        for (d in next) {
+            Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, DE).take(2), color = C.Text, fontSize = 18.sp)
+                WeatherGlyph(d.code, true, Modifier.size(44.dp))
+                Text(signed(d.max), color = C.Text, fontSize = 20.sp, maxLines = 1)
+            }
+        }
 }
 
 // ---------------------------------------------------------------- Als Nächstes
@@ -482,29 +502,28 @@ private fun UpNextCard(events: List<Event>, now: LocalDateTime, modifier: Modifi
     val list = remember(events, now) {
         events.filter { if (it.end > it.start) it.end > now else it.start >= now }
             .sortedWith(compareBy<Event>({ it.start }, { !it.allDay }, { it.title }))
-            .take(8)
+            .take(12)
     }
-    Column(modifier.glass().padding(start = 24.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)) {
-        Text("Als Nächstes", color = C.Text, fontSize = 28.sp, fontWeight = FontWeight.Medium)
-        Spacer(Modifier.height(8.dp))
+    Column(modifier.glass().padding(start = 18.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)) {
+        Text("Als Nächstes", color = C.Text, fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.height(36.dp).padding(top = 4.dp))
         if (list.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("Keine anstehenden Termine", color = C.TextDim, fontSize = 21.sp)
+                Text("Keine anstehenden Termine", color = C.TextDim, fontSize = 19.sp)
             }
         } else {
             LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 items(list) { e ->
                     val accent = if (e.waste) wasteColor(e.title, Color(e.color)) else Color(e.color)
-                    Row(Modifier.fillMaxWidth().height(66.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(6.dp).height(44.dp).clip(RoundedCornerShape(3.dp)).background(accent))
-                        Spacer(Modifier.width(14.dp))
+                    Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(5.dp).height(38.dp).clip(RoundedCornerShape(3.dp)).background(accent))
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(upNextLabel(e, now), color = C.TextSoft, fontSize = 18.sp, maxLines = 1)
-                            Text(e.title, color = C.Text, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(upNextLabel(e, now), color = C.TextSoft, fontSize = 15.sp, maxLines = 1, lineHeight = 18.sp)
+                            Text(e.title, color = C.Text, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
                         }
                         if (e.waste) {
-                            Spacer(Modifier.width(8.dp))
-                            Icon(Icons.Filled.Delete, null, tint = accent, modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Filled.Delete, null, tint = accent, modifier = Modifier.size(24.dp))
                         }
                     }
                 }
@@ -519,20 +538,20 @@ private fun UpNextCard(events: List<Event>, now: LocalDateTime, modifier: Modifi
 private fun WasteBand(bins: List<Event>, modifier: Modifier) {
     val color = wasteColor(bins.first().title, Color(bins.first().color))
     Row(
-        modifier.glass(border = color.copy(alpha = 0.85f)).padding(horizontal = 30.dp),
+        modifier.glass(border = color.copy(alpha = 0.85f)).padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Delete, null, tint = color, modifier = Modifier.size(46.dp))
-        Spacer(Modifier.width(22.dp))
-        Text("Müllabfuhr heute:", color = C.TextSoft, fontSize = 28.sp, maxLines = 1)
-        Spacer(Modifier.width(12.dp))
+        Icon(Icons.Filled.Delete, null, tint = color, modifier = Modifier.size(38.dp))
+        Spacer(Modifier.width(18.dp))
+        Text("Müllabfuhr heute:", color = C.TextSoft, fontSize = 24.sp, maxLines = 1)
+        Spacer(Modifier.width(10.dp))
         Text(
-            bins.joinToString(" · ") { it.title }, color = C.Text, fontSize = 30.sp, fontWeight = FontWeight.Medium,
+            bins.joinToString(" · ") { it.title }, color = C.Text, fontSize = 26.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
         for (e in bins.take(4)) {
-            Spacer(Modifier.width(10.dp))
-            Box(Modifier.size(22.dp).clip(CircleShape).background(wasteColor(e.title, Color(e.color))))
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.size(18.dp).clip(CircleShape).background(wasteColor(e.title, Color(e.color))))
         }
     }
 }
