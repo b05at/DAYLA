@@ -472,7 +472,7 @@ private fun RowScope.WeatherNow(state: DaylaState, w: Weather.Now, today: LocalD
         for (d in next) {
             Column(Modifier.width(66.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, DE).take(2), color = C.Text, fontSize = 18.sp)
-                WeatherGlyph(d.code, true, Modifier.size(44.dp))
+                WeatherGlyph(d.code, true, Modifier.size(44.dp), animated = true)
                 Text(signed(d.max), color = C.Text, fontSize = 20.sp, maxLines = 1)
             }
         }
