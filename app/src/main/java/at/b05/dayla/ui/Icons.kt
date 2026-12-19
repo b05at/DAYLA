@@ -192,8 +192,8 @@ private fun DrawScope.drawSky(code: Int, isDay: Boolean, a: Anim) {
 }
 
 private fun DrawScope.sun(c: Offset, r: Float, a: Anim) {
-    // sanftes Glühen
-    drawCircle(C.Sun.copy(alpha = 0.10f + 0.12f * a.pulse), r * (1.9f + 0.15f * a.pulse), c)
+    // sanftes Glühen (nur animiert)
+    if (a !== Still) drawCircle(C.Sun.copy(alpha = 0.08f + 0.12f * a.pulse), r * (1.9f + 0.15f * a.pulse), c)
     rotate(a.spin, pivot = c) {
         for (i in 0 until 8) {
             val ang = i * PI / 4
@@ -206,7 +206,7 @@ private fun DrawScope.sun(c: Offset, r: Float, a: Anim) {
 }
 
 private fun DrawScope.moon(c: Offset, r: Float, a: Anim) {
-    drawCircle(Color(0xFFF3E7B5).copy(alpha = 0.08f + 0.10f * a.pulse), r * 1.6f, c)
+    if (a !== Still) drawCircle(Color(0xFFF3E7B5).copy(alpha = 0.08f + 0.10f * a.pulse), r * 1.6f, c)
     drawCircle(Color(0xFFF3E7B5), r, c)
     drawCircle(Color(0xFF142039), r * 0.85f, Offset(c.x + r * 0.45f, c.y - r * 0.3f))
 }
