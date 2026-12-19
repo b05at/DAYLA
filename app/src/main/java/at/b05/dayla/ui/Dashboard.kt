@@ -454,7 +454,7 @@ private fun WeatherCard(state: DaylaState, today: LocalDate, modifier: Modifier)
 
 @Composable
 private fun RowScope.WeatherNow(state: DaylaState, w: Weather.Now, today: LocalDate) {
-        WeatherGlyph(w.code, w.isDay, Modifier.size(84.dp))
+        WeatherGlyph(w.code, w.isDay, Modifier.size(84.dp), animated = true)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text("${Math.round(w.temp)}°", color = C.Text, fontSize = 58.sp, fontWeight = FontWeight.Medium, maxLines = 1, lineHeight = 62.sp)
